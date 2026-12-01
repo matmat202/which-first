@@ -158,7 +158,12 @@ if (existsSync(poolFile)) {
     'da23207afc7268b470dccac23776a277921021c092469bac4222257dd0cd5e13');
   eq('each day reads the list it was dealt from', ['2026-10-26', '2026-10-27', '2026-10-28', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2027-01-01', 'practice-abc', ''].map(L.poolFile),
     ['data/pool-1.json', 'data/pool-1.json', 'data/pool-2.json', 'data/pool-2.json', 'data/pool-3.json', 'data/pool-3.json', 'data/pool-4.json', 'data/pool.json', 'data/pool.json', 'data/pool.json']);
-  eq('days either side of BUILT_FROM', ['2026-11-25', '2026-11-26'].map(L.poolFile), ['data/pool-4.json', 'data/pool.json']);
+  eq('days either side of BUILT_FROM', ['2026-11-25', '2026-11-26'].map(L.poolFile), ['data/pool-4.json', 'data/pool-5.json']);
+  eq('days either side of DATED_FROM', ['2026-12-02', '2026-12-03'].map(L.poolFile), ['data/pool-5.json', 'data/pool.json']);
+  // pool-5.json is pool.json as served 2026-12-01 (byte-identical to the live file that day),
+  // frozen when HIV/AIDS moved from 1959 (earliest sample) to 1981 and WWE from 1952 to 1953.
+  eq('pool-5.json is the list as served until HIV/AIDS and WWE were redated', createHash('sha256').update(readFileSync(here('data/pool-5.json'))).digest('hex'),
+    '63e191cd0117b5569ca7cae8455eda8bcdd5b827a90580d9c543835abf24a406');
   // pool-4.json is pool.json as served 2026-11-23 (byte-identical to the live file that day),
   // frozen when five landmarks moved from the year building began to the year they opened.
   eq('pool-4.json is the list as served until the landmarks were corrected', createHash('sha256').update(readFileSync(here('data/pool-4.json'))).digest('hex'),
@@ -242,6 +247,34 @@ if (existsSync(poolFile)) {
     const I4 = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
     eq(`served: ${d} from ${L.poolFile(d)}`, L.pairsFor(I4, d).map(([i, j]) => [I4[i][0], I4[j][0]]), want);
   }
+  // 12-01 is the ten the live page dealt that day; the others dealt from the same file.
+  const SERVED5 = {
+    '2026-11-26': [["Morphine","The Silmarillion"],["Kaleidoscope","Willis Tower"],["Star Wars: Episode I – The Phantom Menace","Empire State Building"],["Magnesium","Robinson Crusoe"],["Let It Be","HIV"],["Gangnam Style","The Da Vinci Code"],["The Big Bang Theory","Grand Theft Auto V"],["Harry Potter and the Order of the Phoenix","The Departed"],["Shaun the Sheep","Star Wars: Episode III – Revenge of the Sith"],["Taipei 101","Prison Break"]],
+    '2026-11-27': [["Benzene","Super Mario Odyssey"],["IBM","Schindler's List"],["The World Is Not Enough","Bicycle"],["Sony Group","The Name of the Rose"],["War Thunder","Meta Platforms"],["Nitroglycerin","Great Expectations"],["The Picture of Dorian Gray","AFC Ajax"],["Lost","Team Fortress 2"],["Twilight","Prison Break"],["Die Another Day","Graphene"]],
+    '2026-11-28': [["Far Cry 3","Phosphorus"],["Harry Potter and the Half-Blood Prince","Vacuum cleaner"],["Star Wars: Episode II – Attack of the Clones","Solaris"],["The Flash","Web browser"],["Sherlock Holmes: A Game of Shadows","COVID-19"],["Thomas & Friends","Indiana Jones and the Last Crusade"],["Spider-Man","Google"],["Grupo Televisa","Atom Heart Mother"],["Nvidia","Dragon Ball Z"],["Roblox","Sin City"]],
+    '2026-11-29': [["Captain Marvel","Dynamite"],["Uranus","12 Angry Men"],["The Name of the Rose","Dota 2"],["Fight Club","Computer"],["Potassium","Dream of the Red Chamber"],["Deadache","The Truman Show"],["The Last of Us Part II","Iron Man 2"],["Team Fortress 2","Ben 10"],["Harry Potter and the Deathly Hallows – Part 2","Rick and Morty"],["One Flew Over the Cuckoo's Nest","Apple Inc."]],
+    '2026-11-30': [["The Avengers","Paper"],["Guardians of the Galaxy Vol. 2","Uranium"],["Telephone","The Shawshank Redemption"],["British Museum","Robinson Crusoe"],["Quicksort","The Wizard of Oz"],["Higgs boson","Pirates of the Caribbean: Dead Man's Chest"],["Men in Black","Barney & Friends"],["Family Guy","Harry Potter and the Half-Blood Prince"],["Circus","Django Unchained"],["Team Fortress 2","The Curious Case of Benjamin Button"]],
+    '2026-12-01': [["Steven Universe","Les Misérables"],["General Motors","Wizards of Waverly Place"],["Microwave oven","Uncle Tom's Cabin"],["World of Warcraft","Black Widow"],["Family Guy","COVID-19"],["Big Bang","It's a Wonderful Life"],["The Return of the King","HIV/AIDS"],["McDonald's","The Little Prince"],["Electronic cigarette","Lawrence of Arabia"],["From Here to Eternity","WWE"]],
+    '2026-12-02': [["Epistle to the Ephesians","Batman"],["Vulcanization","10 Things I Hate About You"],["Email","No Country for Old Men"],["The Fault in Our Stars","Platoon"],["Harry Potter and the Prisoner of Azkaban","Apple Inc."],["Good Will Hunting","Bad Romance"],["Argo","Harry Potter and the Half-Blood Prince"],["International Covenant on Economic, Social and Cultural Rights","Microprocessor"],["Roblox","The Vampire Diaries"],["Teletubbies","Google"]],
+  };
+  for (const [d, want] of Object.entries(SERVED5)) {
+    const I5 = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+    eq(`served: ${d} from ${L.poolFile(d)}`, L.pairsFor(I5, d).map(([i, j]) => [I5[i][0], I5[j][0]]), want);
+  }
+  // A card's year is the event it names (enwiki, read 2026-12-01): AIDS was recognised in 1981,
+  // not 1959 (its earliest known sample); WWE was founded 1953, not 1952-01-01 (year only).
+  const DATED = { Q12199: 1981, Q35339: 1953, Q15787: 1983 };
+  eq('shipped: HIV/AIDS and WWE carry the year of the event', I.filter((x) => x.q in DATED).map((x) => [x.q, x.year]).sort(), Object.entries(DATED).sort());
+  eq('pool-5.json keeps HIV/AIDS at 1959', JSON.parse(readFileSync(here('data/pool-5.json'), 'utf8')).items.find((x) => x[4] === 'Q12199')?.[1], 1959);
+  // ...and DATED_FROM really arrives: some ten soon after it deals a redated card.
+  {
+    let dDay = null;
+    for (let d = L.DATED_FROM, k = 0; k < 90 && !dDay; d = L.nextDay(d), k++) {
+      const Id = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+      if (L.pairsFor(Id, d).flat().some((i) => ['Q12199', 'Q35339'].includes(Id[i][4]) && Id[i][1] === DATED[Id[i][4]])) dDay = d;
+    }
+    eq('a ten within 90 days of DATED_FROM deals a redated card', dDay !== null, true);
+  }
   // A landmark card says "built": the year it opened, not the year building began (Wikidata
   // P1619, read 2026-11-23). The frozen list keeps the years those days were played with.
   const BUILT = { Q12495: 2010, Q29294: 1973, Q83063: 1999, Q4152: 1886, Q83101: 2004, Q9188: 1931 };
@@ -295,7 +328,10 @@ if (existsSync(poolFile)) {
     // Moved again 2026-11-23 on purpose: five landmark years re-deal 138 days from BUILT_FROM
     // (2026-11-26); with pool-4.json read for every day from NAMED_FROM on, the old hash
     // (7719257e…) comes back exactly, so nothing before 11-26 moved (11-21..11-25 pinned above).
-    eq('two years of tens from launch, unchanged', h.digest('hex'), 'e60483af6a832e5501cf1f9ec013be0ceabbd4a934d607c8e74652da0265e322');
+    // Moved again 2026-12-01 on purpose: HIV/AIDS and WWE re-deal 71 days, the first 2026-12-14;
+    // with pool-5.json read for every day from BUILT_FROM on, the old hash (e60483af…) comes
+    // back exactly, so nothing before DATED_FROM (2026-12-03) moved (11-26..12-02 pinned above).
+    eq('two years of tens from launch, unchanged', h.digest('hex'), 'c13b325d6e1982ae2cace00fe05d72ac19753f6ae3d64324eb8eeb240f671f27');
   }
   eq('shipped: names start with a capital, eBay excepted', I.filter((x) => /^[a-z]/.test(x.name) && !/^[a-z][A-Z]/.test(x.name)).map((x) => x.name), []);
   // A year taken out of a description must take its words with it: these read

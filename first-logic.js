@@ -129,9 +129,14 @@ export const NAMED_FROM = '2026-11-21';
 // 2004, opened 2010). Days from NAMED_FROM up to BUILT_FROM keep pool-4.json; BUILT_FROM is
 // two days past any time zone's today when it shipped (2026-11-23), since a link can deal tomorrow.
 export const BUILT_FROM = '2026-11-26';
+// HIV/AIDS carried 1959 (its earliest known sample, not when it was recognised, 1981) and WWE
+// 1952 (founded 1953). Days from BUILT_FROM up to DATED_FROM keep pool-5.json; DATED_FROM is
+// two days past any time zone's today when it shipped (2026-12-01).
+export const DATED_FROM = '2026-12-03';
 export const poolFile = (key) => (!/^\d{4}-\d{2}-\d{2}$/.test(key) ? 'data/pool.json'
   : key < FIXED_FROM ? 'data/pool-1.json' : key < TV_FROM ? 'data/pool-2.json'
-  : key < NAMED_FROM ? 'data/pool-3.json' : key < BUILT_FROM ? 'data/pool-4.json' : 'data/pool.json');
+  : key < NAMED_FROM ? 'data/pool-3.json' : key < BUILT_FROM ? 'data/pool-4.json'
+  : key < DATED_FROM ? 'data/pool-5.json' : 'data/pool.json');
 
 export function prevDay(key) {
   const d = new Date(key + 'T12:00:00');

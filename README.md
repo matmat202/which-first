@@ -16,7 +16,8 @@ landmarks. They are the ones with articles in the most Wikipedias, which is a ro
 of how well known something is. Each one gets one year:
 
 - **Inventions and discoveries:** Wikidata's "time of discovery or invention". Anything with
-  two different years is left out.
+  two different years is left out. HIV/AIDS is 1981, when it was recognised; Wikidata's 1959 is
+  the earliest known sample.
 - **Films, books, games, albums, songs:** the first publication or release date. Casablanca
   has three (1942, 1943, 1947), and the earliest is the year it came out.
 - **Companies, landmarks, paintings:** inception, when there's no publication date.
