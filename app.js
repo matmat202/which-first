@@ -85,8 +85,8 @@ function drawRound(k, answered) {
     tag.className = right ? 'y' : 'n';
     tag.textContent = right ? 'Right. ' : 'Not quite. ';
     $('out').append(tag, L.verdict(a, b));
-    drawLine(a, b);
     $('map').hidden = false;
+    drawLine(a, b);
     $('next').hidden = false;
     $('next').textContent = k + 1 >= game.pairs.length ? 'See your score' : 'Next';
   } else {
@@ -114,8 +114,12 @@ function next() {
 }
 
 // The answer on a timeline: both years as ticks on one line, so the gap is something seen.
+// The viewBox is as wide as the box it is drawn in, so one unit is one CSS pixel and the
+// years render at their stylesheet's 15px. A fixed 600 shrank them to 8px on a phone.
+let line = null;
 function drawLine(a, b) {
-  const W = 600, H = 64, x0 = 16, x1 = W - 16, y = 30;
+  line = [a, b];
+  const W = Math.max(200, Math.round($('map').clientWidth - 16)), H = 64, x0 = 16, x1 = W - 16, y = 30;
   const sp = L.span(a, b);
   const X = (yr) => x0 + sp.at(yr) * (x1 - x0);
   const svg = document.createElementNS(NS, 'svg');
@@ -215,6 +219,7 @@ async function share() {
 
 $('pick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(Number(b.dataset.i)); });
 $('next').addEventListener('click', next);
+window.addEventListener('resize', () => { if (line && !$('map').hidden) drawLine(...line); });
 $('share').addEventListener('click', share);
 $('practice').addEventListener('click', () => start(true));
 $('daily').addEventListener('click', () => { if (location.search) history.replaceState(null, '', location.pathname); start(false); });
