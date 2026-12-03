@@ -93,9 +93,24 @@ export function gapWords(a, b) {
   return d === 1 ? '1 year' : `${d.toLocaleString('en-US')} years`;
 }
 
-export function verdict(a, b) {
+// A name the list holds more than once reads the same wherever no card caption is left
+// to say which: 27 do (Dune is a book and two films, Telephone an invention and a song),
+// and one turns up in about two days of three. Those carry their kind; the year is there.
+export const TAG = {
+  discovery: 'invention or discovery', film: 'film', book: 'book', game: 'video game', album: 'album',
+  song: 'song', painting: 'painting', tv: 'TV series', company: 'company', landmark: 'landmark',
+};
+export function twins(C) {
+  const n = new Map();
+  for (const c of C) n.set(c.name, (n.get(c.name) || 0) + 1);
+  return new Set([...n].filter(([, k]) => k > 1).map(([name]) => name));
+}
+export function tag(c, tw) { return tw && tw.has(c.name) ? TAG[c.kind] || c.kind : ''; }
+
+export function verdict(a, b, tw) {
   const [f, s] = firstIndex(a, b) === 0 ? [a, b] : [b, a];
-  return `${f.name} (${fmtYear(f.year)}) came ${gapWords(a, b)} before ${s.name} (${fmtYear(s.year)}).`;
+  const said = (c) => `${c.name} (${tag(c, tw) ? tag(c, tw) + ', ' : ''}${fmtYear(c.year)})`;
+  return `${said(f)} came ${gapWords(a, b)} before ${said(s)}.`;
 }
 
 // "Invention or discovery · discovered or invented" said it twice and took two lines on a

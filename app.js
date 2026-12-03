@@ -19,7 +19,7 @@ function start(practice, linked = null) {
   const today = L.dayKey(), day = linked || today;
   const key = practice ? `practice-${Date.now().toString(36)}` : day;
   return loadPool(L.poolFile(key)).then(({ items, C }) => {
-    game = { key, day, practice, past: !practice && day < today, ahead: !practice && day > today, C, pairs: L.pairsFor(items, key), picks: practice ? [] : store.get('wf:' + day, []) };
+    game = { key, day, practice, past: !practice && day < today, ahead: !practice && day > today, C, tw: L.twins(C), pairs: L.pairsFor(items, key), picks: practice ? [] : store.get('wf:' + day, []) };
     $('daily').hidden = !practice && !game.past && !game.ahead;
     render();
   }).catch(failed);
@@ -84,7 +84,7 @@ function drawRound(k, answered) {
     const tag = document.createElement('b');
     tag.className = right ? 'y' : 'n';
     tag.textContent = right ? 'Right. ' : 'Not quite. ';
-    $('out').append(tag, L.verdict(a, b));
+    $('out').append(tag, L.verdict(a, b, game.tw));
     $('map').hidden = false;
     drawLine(a, b);
     $('next').hidden = false;
@@ -162,11 +162,19 @@ function drawEnd() {
     mk.setAttribute('aria-label', m[k] ? 'right' : 'wrong');
     const [n, so] = L.firstIndex(a, b) === 0 ? [a, b] : [b, a];
     const t = document.createElement('span'); t.className = 't';
-    t.append(wikiLink(n), ' before ', wikiLink(so));
+    t.append(...named(n), ' before ', ...named(so));
     const d = document.createElement('span'); d.className = 'd'; d.textContent = `${L.fmtYear(n.year)} vs ${L.fmtYear(so.year)}`;
     li.append(mk, t, d);
     return li;
   }));
+}
+
+// A name in the recap, and its kind when the list holds another thing of that name.
+function named(c) {
+  const k = L.tag(c, game.tw);
+  if (!k) return [wikiLink(c)];
+  const s = document.createElement('span'); s.className = 'k'; s.textContent = ` (${k})`;
+  return [wikiLink(c), s];
 }
 
 // A name in the recap, linked to its article so a pair you got wrong can be read about.

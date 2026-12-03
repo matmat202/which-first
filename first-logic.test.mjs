@@ -26,6 +26,11 @@ eq('right and wrong picks', [L.isRight(A('a', 1900), A('b', 1950), 0), L.isRight
 eq('a tie is right either way', [L.isRight(A('a', 1900), A('b', 1900), 0), L.isRight(A('a', 1900), A('b', 1900), 1)], [true, true]);
 eq('verdict names the earlier first', L.verdict(A('the car', 1884), A('the telephone', 1876)),
   'the telephone (1876) came 8 years before the car (1884).');
+const TW = L.twins([A('Dune', 1965, 'book'), A('Dune', 1984), A('Dune', 2021), A('Jaws', 1975), A('Telephone', 1876, 'discovery'), A('Telephone', 2010, 'song')]);
+eq('twins: names held more than once, once each', [...TW].sort(), ['Dune', 'Telephone']);
+eq('tag: a twin gets its kind, others nothing', [L.tag(A('Dune', 1965, 'book'), TW), L.tag(A('Telephone', 1876, 'discovery'), TW), L.tag(A('Jaws', 1975), TW), L.tag(A('Dune', 1965, 'book'))], ['book', 'invention or discovery', '', '']);
+eq('verdict says which Dune', L.verdict(A('Dune', 1984), A('Dune', 1965, 'book'), TW), 'Dune (book, 1965) came 19 years before Dune (film, 1984).');
+eq('verdict leaves a lone name alone', L.verdict(A('Jaws', 1975), A('Dune', 1965, 'book'), TW), 'Dune (book, 1965) came 10 years before Jaws (1975).');
 eq('caption', L.caption(A('x', 1, 'company')), 'Company · founded');
 eq('caption of a discovery says it once', L.caption(A('x', 1, 'discovery')), 'Invention or discovery');
 eq('wiki link goes by the QID', [L.wikiUrl({ q: 'Q725' }), L.wikiUrl({ q: '' }), L.wikiUrl({}), L.wikiUrl({ q: 'Q7"><x' })],
@@ -341,6 +346,10 @@ if (existsSync(poolFile)) {
   eq('shipped: Europe is not a discovery', by['Europe|discovery'], undefined);
   eq('shipped: every thing links to its article', I.filter((x) => !L.wikiUrl(x)).map((x) => x.name), []);
   eq('shipped: Chromium links to Q725 (wikidata.org/wiki/Q725, read 2026-11-14)', L.wikiUrl(I.find((x) => x.name === 'Chromium' && x.kind === 'discovery')), 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q725');
+  // TAG's comment counts these; a rebuild that changes it should say so there.
+  const TWS = L.twins(I);
+  eq('shipped: 27 names are held more than once, the Godfather and Dune among them', [TWS.size, TWS.has('The Godfather'), TWS.has('Dune')], [27, true, true]);
+  eq('shipped: every kind has a tag', Object.keys(P.kinds || {}).filter((k) => !L.TAG[k]), []);
   eq('shipped: no asteroids', I.some((x) => /asteroid/i.test(x.desc)), false);
   const days = Array.from({ length: 60 }, (_, k) => L.pairsFor(P.items, `2026-11-${k}`));
   eq('shipped: sixty days of full tens', days.every((d) => d.length === 10), true);
