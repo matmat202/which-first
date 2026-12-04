@@ -29,6 +29,10 @@ eq('verdict names the earlier first', L.verdict(A('the car', 1884), A('the telep
 const TW = L.twins([A('Dune', 1965, 'book'), A('Dune', 1984), A('Dune', 2021), A('Jaws', 1975), A('Telephone', 1876, 'discovery'), A('Telephone', 2010, 'song')]);
 eq('twins: names held more than once, once each', [...TW].sort(), ['Dune', 'Telephone']);
 eq('tag: a twin gets its kind, others nothing', [L.tag(A('Dune', 1965, 'book'), TW), L.tag(A('Telephone', 1876, 'discovery'), TW), L.tag(A('Jaws', 1975), TW), L.tag(A('Dune', 1965, 'book'))], ['book', 'invention or discovery', '', '']);
+const D = (name, year, desc) => ({ name, year, kind: 'album', desc });
+const ST = L.twins([D('Queen', 1973, 'debut studio album by Queen'), D('The Beatles', 1968, 'studio album by the Beatles'), D('Thriller', 1982, 'studio album by Michael Jackson'), D('Abba', 1975, 'song by Abba fans'), D('Prince', 1979, 'album')]);
+eq('twins: a self-titled album, any case, and nothing else', [...ST].sort(), ['Queen', 'The Beatles']);
+eq('verdict says Queen is the album', L.verdict(D('Queen', 1973, 'debut studio album by Queen'), A('Jaws', 1975), ST), 'Queen (album, 1973) came 2 years before Jaws (1975).');
 eq('verdict says which Dune', L.verdict(A('Dune', 1984), A('Dune', 1965, 'book'), TW), 'Dune (book, 1965) came 19 years before Dune (film, 1984).');
 eq('verdict leaves a lone name alone', L.verdict(A('Jaws', 1975), A('Dune', 1965, 'book'), TW), 'Dune (book, 1965) came 10 years before Jaws (1975).');
 eq('caption', L.caption(A('x', 1, 'company')), 'Company · founded');
@@ -348,7 +352,9 @@ if (existsSync(poolFile)) {
   eq('shipped: Chromium links to Q725 (wikidata.org/wiki/Q725, read 2026-11-14)', L.wikiUrl(I.find((x) => x.name === 'Chromium' && x.kind === 'discovery')), 'https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q725');
   // TAG's comment counts these; a rebuild that changes it should say so there.
   const TWS = L.twins(I);
-  eq('shipped: 27 names are held more than once, the Godfather and Dune among them', [TWS.size, TWS.has('The Godfather'), TWS.has('Dune')], [27, true, true]);
+  eq('shipped: 27 names held more than once and 8 self-titled albums, the Godfather, Dune and Taylor Swift among them', [TWS.size, TWS.has('The Godfather'), TWS.has('Dune'), TWS.has('Taylor Swift')], [35, true, true, true]);
+  eq('shipped: the self-titled albums', I.filter(L.selfTitled).map((x) => `${x.name}|${x.kind}`).sort(), ['Black Sabbath|album', 'Led Zeppelin|album', 'Madonna|album', 'Metallica|album', 'Queen|album', 'Taylor Swift|album', 'The Beatles|album', 'The Doors|album']);
+  eq('shipped: the recap says Metallica is the album', L.verdict(I.find((x) => x.name === 'Metallica'), I.find((x) => x.name === 'Minecraft'), TWS), 'Metallica (album, 1991) came 18 years before Minecraft (2009).');
   eq('shipped: every kind has a tag', Object.keys(P.kinds || {}).filter((k) => !L.TAG[k]), []);
   eq('shipped: no asteroids', I.some((x) => /asteroid/i.test(x.desc)), false);
   const days = Array.from({ length: 60 }, (_, k) => L.pairsFor(P.items, `2026-11-${k}`));

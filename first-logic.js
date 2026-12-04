@@ -100,9 +100,13 @@ export const TAG = {
   discovery: 'invention or discovery', film: 'film', book: 'book', game: 'video game', album: 'album',
   song: 'song', painting: 'painting', tv: 'TV series', company: 'company', landmark: 'landmark',
 };
+// A self-titled album is a twin of something the list does not hold: "Taylor Swift ...
+// 2006" and "Metallica ... 1991" read as the singer and the band, wrongly dated. Eight
+// albums' descriptions end "by <their own name>"; they carry "album" too.
+export function selfTitled(c) { return (c.desc || '').toLowerCase().endsWith(' by ' + c.name.toLowerCase()); }
 export function twins(C) {
   const n = new Map();
-  for (const c of C) n.set(c.name, (n.get(c.name) || 0) + 1);
+  for (const c of C) n.set(c.name, (n.get(c.name) || 0) + (selfTitled(c) ? 2 : 1));
   return new Set([...n].filter(([, k]) => k > 1).map(([name]) => name));
 }
 export function tag(c, tw) { return tw && tw.has(c.name) ? TAG[c.kind] || c.kind : ''; }
