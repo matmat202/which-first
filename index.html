@@ -59,7 +59,10 @@ h2.q{font-size:18px;margin:6px 0 10px;text-align:center}
 .pick button.right{border-color:var(--good)}
 .pick button.wrong{border-color:var(--bad)}
 .pick .key{font-size:11px;color:var(--ink-3)}
-.out{margin:12px 0 0;text-align:center;min-height:1.4em;font-size:15px}
+/* Room for the verdict (up to three lines), the timeline and Next, held before the answer
+   too: without it the footer jumped ~150px down at every tap and back up at every Next. */
+.after{min-height:240px}
+.out{margin:12px 0 0;text-align:center;min-height:1.4em;font-size:15px;line-height:1.45}
 .out b.y{color:var(--good)}.out b.n{color:var(--bad)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:12px 0 0}
 #map svg{display:block;width:100%;height:auto}
@@ -109,9 +112,11 @@ footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
     <button type="button" class="a" data-i="0"><b></b><small></small><span class="desc"></span><span class="lat"></span><span class="key">← or 1</span></button>
     <button type="button" class="b" data-i="1"><b></b><small></small><span class="desc"></span><span class="lat"></span><span class="key">→ or 2</span></button>
   </div>
-  <p class="out" id="out"></p>
-  <div class="card" id="map" hidden></div>
-  <div class="go"><button type="button" id="next" hidden>Next</button></div>
+  <div class="after" id="after">
+    <p class="out" id="out"></p>
+    <div class="card" id="map" hidden></div>
+    <div class="go"><button type="button" id="next" hidden>Next</button></div>
+  </div>
 </section>
 
 <section id="end" class="end" hidden>
