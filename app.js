@@ -151,6 +151,7 @@ function drawEnd() {
     : `${s === 1 ? 'First day of a streak' : `${s}-day streak`}. A new ten tomorrow.`;
   $('share').hidden = game.practice;
   drawRecord(score);
+  drawArchive();
   const miss = game.practice ? null : L.missedDay(game.day, (k) => store.get('wf:' + k, []).length >= game.pairs.length);
   $('earlier').hidden = !miss;
   if (miss) { $('earlier').href = `?day=${miss}`; $('earlier').textContent = miss === L.dayKey() ? "Play today's ten" : miss === L.prevDay(L.dayKey()) ? "Missed yesterday? Play yesterday's ten" : `Play the ten from ${miss}`; }
@@ -190,18 +191,25 @@ function wikiLink(c) {
 // Every daily ten finished on this device (today's, or an earlier one via ?day=), with
 // the score this ten got highlighted. Practice tens are not part of it. A day before
 // FIXED_FROM was dealt from the old list, so it is scored against that list.
-function drawRecord(score) {
-  $('rec').hidden = game.practice;
-  if (game.practice) return;
-  const g = game, days = [];
+// The score of every daily ten finished on this device, day -> score, each against its own list.
+function finishedScores() {
+  const days = [];
   for (let d = L.nextDay(L.dayKey()); d >= L.FIRST_DAY; d = L.prevDay(d)) { // from tomorrow: a ten played ahead via ?day=
     const picks = store.get('wf:' + d, null);
     if (picks && picks.length >= L.ROUNDS) days.push([d, picks]);
   }
-  Promise.all(days.map(([d, picks]) => loadPool(L.poolFile(d)).then(({ items }) => L.dayScore(items, d, picks))))
-    .then((all) => {
+  return Promise.all(days.map(([d, picks]) => loadPool(L.poolFile(d)).then(({ items }) => [d, L.dayScore(items, d, picks)])))
+    .then((all) => new Map(all.filter(([, s]) => s != null)));
+}
+
+function drawRecord(score) {
+  $('rec').hidden = game.practice;
+  if (game.practice) return;
+  const g = game;
+  finishedScores()
+    .then((S) => {
       if (game !== g) return; // a practice ten started meanwhile
-      const r = L.record(all.filter((s) => s != null), g.pairs.length);
+      const r = L.record([...S.values()], g.pairs.length);
       const best = L.bestStreak(store.get('wf:days', []));
       $('recline').textContent = `${r.played} played · average ${r.avg.toFixed(1)} · best streak ${best}`;
       const top = Math.max(1, ...r.dist);
@@ -217,6 +225,35 @@ function drawRecord(score) {
       }));
     })
     .catch(() => { if (game === g) $('rec').hidden = true; });
+}
+
+// Every earlier day as a link, with this device's score or how far it got: on a phone
+// the address bar is no way to reach ?day=. Drawn at once, scores filled in when the
+// lists they were dealt from have loaded.
+function drawArchive() {
+  const g = game, n = L.ROUNDS;
+  const draw = (S) => {
+    const A = L.archive(L.dayKey(), n, (d) => store.get('wf:' + d, null), (d) => S.get(d) ?? null);
+    $('arch').hidden = !A.length;
+    const left = A.filter((e) => e.state !== 'done').length;
+    $('archsum').textContent = `Every earlier ten (${A.length}${left ? `, ${left} not finished` : ''})`;
+    const fmt = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('archlist').replaceChildren(...A.map((e) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `?day=${e.day}`;
+      a.className = e.state;
+      if (g.past && !g.practice && e.day === g.day) a.setAttribute('aria-current', 'page');
+      const t = document.createElement('span'); t.textContent = fmt(e.day);
+      const s = document.createElement('span'); s.className = 's'; s.textContent = L.archiveNote(e, n);
+      a.title = e.day;
+      a.append(t, s);
+      li.append(a);
+      return li;
+    }));
+  };
+  draw(new Map());
+  finishedScores().then((S) => { if (game === g) draw(S); }).catch(() => {});
 }
 
 async function share() {

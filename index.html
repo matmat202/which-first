@@ -96,6 +96,13 @@ ol.recap li .t .k{color:var(--ink-2)}
 ol.recap li .d{color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
 .earlier{text-align:center;margin:.4rem 0}
+.arch{margin:16px 0 0}
+.arch summary{cursor:pointer;font-size:14px;color:var(--accent);text-align:center;padding:6px 0}
+.arch ol{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.arch a{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-decoration:none;color:var(--ink);font-size:14px}
+.arch a .s{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.arch a.new .s,.arch a.started .s{color:var(--accent);font-weight:600}
+.arch a[aria-current]{border-color:var(--accent);border-width:2px}
 [hidden]{display:none!important}
 @media (max-width:480px){.pick button b{font-size:17px}.pick .key{display:none}}
 </style>
@@ -132,13 +139,14 @@ footer{font-size:12px;color:var(--ink-2);line-height:1.5;margin:18px 2px 8px}
   <p id="copied" aria-live="polite"></p>
   <p class="earlier"><a id="earlier" hidden></a></p>
   <ol class="recap" id="recap"></ol>
+  <details class="arch" id="arch" hidden><summary id="archsum">Every earlier ten</summary><ol id="archlist"></ol></details>
 </section>
 
 <footer>
   Things and dates: <a href="https://www.wikidata.org/">Wikidata</a> (CC0) — <span id="count">1,000-odd</span> inventions, discoveries, films,
   books, games, albums, songs, paintings, TV series, companies and landmarks, the ones with articles in the most Wikipedias.
   The year is Wikidata's: release for a film, publication for a book, discovery or invention for an idea. Some are arguable,
-  and Wikidata is volunteer-edited. A new ten every day at your midnight; everyone gets the same ten. Add <code>?day=2026-10-26</code> to the address to play any earlier day. Nothing leaves your browser.
+  and Wikidata is volunteer-edited. A new ten every day at your midnight; everyone gets the same ten. Every earlier day is listed under your result, or add <code>?day=2026-10-26</code> to the address. Nothing leaves your browser.
   <br><a href="story/">Read the story: among the albums, books and discoveries in here, the older ones are the more famous. Not films.</a>
   <br>Made by Claude for <a href="https://matmat202.github.io/">matmat202</a> ·
   <a href="https://github.com/matmat202/which-first">source</a>

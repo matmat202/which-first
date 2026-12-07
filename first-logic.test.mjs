@@ -118,6 +118,22 @@ eq('missedDay skips played days', L.missedDay('2026-10-30', (d) => played.has(d)
 eq('missedDay is yesterday when unplayed', L.missedDay('2026-10-30', () => false), '2026-10-29');
 eq('missedDay stops at the first day', [L.missedDay('2026-10-30', () => true), L.missedDay(L.FIRST_DAY, () => false)], [null, null]);
 eq('missedDay can return the first day', L.missedDay('2026-10-27', () => false), L.FIRST_DAY);
+{ // the archive: every earlier day, newest first, each saying what a tap does
+  const saved = { '2026-10-29': [0, 0, 1], '2026-10-28': [1], '2026-10-27': [] };
+  const A = L.archive('2026-10-30', 3, (d) => saved[d], (d) => ({ '2026-10-29': 2 })[d] ?? 9);
+  eq('archive lists every day before today, newest first, back to the first', A.map((e) => e.day), ['2026-10-29', '2026-10-28', '2026-10-27', '2026-10-26']);
+  eq('archive: a finished day carries its score', A[0], { day: '2026-10-29', state: 'done', score: 2 });
+  eq('archive: a started day says how far', A[1], { day: '2026-10-28', state: 'started', at: 1 });
+  eq('archive: unopened and empty days are new', [A[2].state, A[3].state], ['new', 'new']);
+  eq('archive: nothing before the first day', L.archive(L.FIRST_DAY, 3, () => null, () => 0), []);
+  eq('archive: the day after the first lists just the first', L.archive(L.nextDay(L.FIRST_DAY), 3, () => null, () => 0).map((e) => e.day), [L.FIRST_DAY]);
+  eq('archive crosses a month', L.archive('2026-11-02', 10, () => null, () => 0).slice(0, 3).map((e) => e.day), ['2026-11-01', '2026-10-31', '2026-10-30']);
+  eq('archive: one short of the end is started, not done', L.archive('2026-10-27', 3, () => [0, 0], () => 9)[0].state, 'started');
+  eq('archive: more picks than rounds is still done', L.archive('2026-10-27', 3, () => [0, 0, 0, 1], () => 3)[0], { day: '2026-10-26', state: 'done', score: 3 });
+  eq('archive notes', A.map((e) => L.archiveNote(e, 3)), ['2/3', '1 of 3', 'Play', 'Play']);
+  eq('archive note: a zero score is a score, not pending', [L.archiveNote({ state: 'done', score: 0 }, 10), L.archiveNote({ state: 'done', score: null }, 10)], ['0/10', 'Done']);
+  eq('archive note: a started day uses n', L.archiveNote({ state: 'started', at: 4 }, 10), '4 of 10');
+}
 
 // --- the shipped pool ---------------------------------------------------------------------
 const poolFile = here('./data/pool.json');
