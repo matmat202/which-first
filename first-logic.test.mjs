@@ -184,7 +184,12 @@ if (existsSync(poolFile)) {
   eq('each day reads the list it was dealt from', ['2026-10-26', '2026-10-27', '2026-10-28', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2027-01-01', 'practice-abc', ''].map(L.poolFile),
     ['data/pool-1.json', 'data/pool-1.json', 'data/pool-2.json', 'data/pool-2.json', 'data/pool-3.json', 'data/pool-3.json', 'data/pool-4.json', 'data/pool.json', 'data/pool.json', 'data/pool.json']);
   eq('days either side of BUILT_FROM', ['2026-11-25', '2026-11-26'].map(L.poolFile), ['data/pool-4.json', 'data/pool-5.json']);
-  eq('days either side of DATED_FROM', ['2026-12-02', '2026-12-03'].map(L.poolFile), ['data/pool-5.json', 'data/pool.json']);
+  eq('days either side of DATED_FROM', ['2026-12-02', '2026-12-03'].map(L.poolFile), ['data/pool-5.json', 'data/pool-6.json']);
+  eq('days either side of LEAD_FROM', ['2026-12-10', '2026-12-11'].map(L.poolFile), ['data/pool-6.json', 'data/pool.json']);
+  // pool-6.json is pool.json as served 2026-12-08 (byte-identical to the live file that day),
+  // frozen when seventeen cards moved to the date their own enwiki article gives.
+  eq('pool-6.json is the list as served until the seventeen lead dates', createHash('sha256').update(readFileSync(here('data/pool-6.json'))).digest('hex'),
+    'c34d43d7f58cf3410f5744d1d25b82715dc2ca82f547336586084c477559e508');
   // pool-5.json is pool.json as served 2026-12-01 (byte-identical to the live file that day),
   // frozen when HIV/AIDS moved from 1959 (earliest sample) to 1981 and WWE from 1952 to 1953.
   eq('pool-5.json is the list as served until HIV/AIDS and WWE were redated', createHash('sha256').update(readFileSync(here('data/pool-5.json'))).digest('hex'),
@@ -300,6 +305,40 @@ if (existsSync(poolFile)) {
     }
     eq('a ten within 90 days of DATED_FROM deals a redated card', dDay !== null, true);
   }
+  // 12-08 is the ten the live page dealt that day; the others dealt from the same file.
+  const SERVED6 = {
+    '2026-12-03': [["Inductor","Clash of Clans"],["Iodine","City Lights"],["The Mummy","Basketball"],["The Sopranos","Overwatch"],["Nissan","Tank"],["The Big Bang Theory","TV Azteca"],["Transistor","12 Angry Men"],["South Park","The Matrix Reloaded"],["Quidditch Through the Ages","Harry Potter and the Goblet of Fire"],["Diablo","Saving Private Ryan"]],
+    '2026-12-04': [["Lost","Epistle to the Romans"],["Nickel","The Lord of the Rings: The Fellowship of the Ring"],["Steam turbine","The Beatles"],["Off the Wall","Donnie Darko"],["Fiat","Mein Kampf"],["Association football","The Idiot"],["Spectre","Grey's Anatomy"],["A Clockwork Orange","Internet protocol suite"],["Email","Microsoft"],["Minecraft","The Big Bang Theory"]],
+    '2026-12-05': [["Lithium","The Passion of the Christ"],["Beryllium","Ben-Hur"],["Batman v Superman: Dawn of Justice","Ferrari"],["Diamonds Are Forever","The Walking Dead"],["The Hunger Games","Jurassic Park"],["Microsoft","Spartacus"],["Totally Spies!","Saving Private Ryan"],["The Silence of the Lambs","Super Mario Bros."],["The Walt Disney Company","Mein Kampf"],["The Little Prince","Computer"]],
+    '2026-12-06': [["Potassium","Age of Empires"],["Airplane","Google"],["Intel","Quantum of Solace"],["Quicksort","Huawei"],["Sgt. Pepper's Lonely Hearts Club Band","The Lord of the Rings"],["Aliens","Call of Duty"],["Team Fortress 2","Life of Pi"],["That '70s Show","SpaceX"],["Glee","The Wolf of Wall Street"],["Video game console","Queen"]],
+    '2026-12-07': [["Bohemian Rhapsody","Uranium"],["The Bourne Ultimatum","Beryllium"],["Penicillin","Twenty Thousand Leagues Under the Sea"],["My Neighbor Totoro","Peppa Pig"],["Cobalt","Robinson Crusoe"],["The Mentalist","Petronas Towers"],["KFC","Proton"],["Crash","Oggy and the Cockroaches"],["The Simpsons","Super Mario Bros. 3"],["That '70s Show","Scream"]],
+    '2026-12-08': [["Annie Hall","Beryllium"],["Chlorophyll","The Hobbit"],["General Motors","Video game console"],["Memento","Queen"],["Internet protocol suite","Star Wars: Episode I – The Phantom Menace"],["Computer","Ben-Hur"],["Neuschwanstein Castle","Continuum hypothesis"],["Pretty Little Liars","Quantum of Solace"],["Slumdog Millionaire","The Office"],["Grand Theft Auto III","The Kite Runner"]],
+    '2026-12-09': [["Electric motor","Terminator 2: Judgment Day"],["Victorious","All Quiet on the Western Front"],["To Kill a Mockingbird","Nitroglycerin"],["Top Gun","Neutron"],["Peppa Pig","The Deer Hunter"],["Futurama","Suicide Squad"],["Google","Avatar: The Last Airbender"],["Turkish Airlines","Of Mice and Men"],["Petronas Towers","A Beautiful Mind"],["Avatar","Assassin's Creed"]],
+    '2026-12-10': [["Troy","Greek fire"],["Neptune","X2"],["Gas turbine","The Picture of Dorian Gray"],["Guernica","ARPANET"],["Hard disk","Barry Lyndon"],["Video game console","The Seventh Seal"],["Nineteen Eighty-Four","Computer"],["Harry Potter and the Goblet of Fire","Grand Theft Auto: Vice City"],["Iron Man","Magnificent Century"],["Harry Potter and the Deathly Hallows – Part 1","Minecraft"]],
+  };
+  for (const [d, want] of Object.entries(SERVED6)) {
+    const I6 = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+    eq(`served: ${d} from ${L.poolFile(d)}`, L.pairsFor(I6, d).map(([i, j]) => [I6[i][0], I6[j][0]]), want);
+  }
+  // A card's year is the date its own enwiki article gives for that event (read 2026-12-08,
+  // leadyears.py): Chlorophyll was named 1817, not 1820; Bob the Builder aired from 1999.
+  const LEAD = { Q43177: 1817, Q208416: 1878, Q81414: 1974, Q80728: 1866, Q122894: 1900, Q132469: 1637,
+    Q162867: 1846, Q282352: 1884, Q171516: 1923, Q25424022: 1923, Q5997: 1916, Q243558: 1909, Q223061: 1730,
+    Q214270: 1937, Q217817: 1848, Q888360: 1999, Q216843: 1999 };
+  eq('shipped: the seventeen carry their article\'s year', I.filter((x) => x.q in LEAD).map((x) => [x.q, x.year]).sort(), Object.entries(LEAD).sort());
+  {
+    const I6 = JSON.parse(readFileSync(here('data/pool-6.json'), 'utf8')).items;
+    eq('pool-6.json keeps the old years (Dynamite 1867, Bob the Builder 1997)', ['Q80728', 'Q888360'].map((q) => I6.find((x) => x[4] === q)?.[1]), [1867, 1997]);
+    eq('pool-6.json and pool.json differ in exactly those seventeen years', I6.filter((x, k) => JSON.stringify(x) !== JSON.stringify(JSON.parse(readFileSync(here('data/pool.json'), 'utf8')).items[k])).map((x) => x[4]).sort(), Object.keys(LEAD).sort());
+  }
+  {
+    let lDay = null;
+    for (let d = L.LEAD_FROM, k = 0; k < 30 && !lDay; d = L.nextDay(d), k++) {
+      const Il = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+      if (L.pairsFor(Il, d).flat().some((i) => Il[i][4] in LEAD && Il[i][1] === LEAD[Il[i][4]])) lDay = d;
+    }
+    eq('a ten within 30 days of LEAD_FROM deals a corrected card', lDay !== null, true);
+  }
   // A landmark card says "built": the year it opened, not the year building began (Wikidata
   // P1619, read 2026-11-23). The frozen list keeps the years those days were played with.
   const BUILT = { Q12495: 2010, Q29294: 1973, Q83063: 1999, Q4152: 1886, Q83101: 2004, Q9188: 1931 };
@@ -356,7 +395,10 @@ if (existsSync(poolFile)) {
     // Moved again 2026-12-01 on purpose: HIV/AIDS and WWE re-deal 71 days, the first 2026-12-14;
     // with pool-5.json read for every day from BUILT_FROM on, the old hash (e60483af…) comes
     // back exactly, so nothing before DATED_FROM (2026-12-03) moved (11-26..12-02 pinned above).
-    eq('two years of tens from launch, unchanged', h.digest('hex'), 'c13b325d6e1982ae2cace00fe05d72ac19753f6ae3d64324eb8eeb240f671f27');
+    // Moved again 2026-12-08 on purpose: seventeen lead-date corrections re-deal 10 of the 365 days
+    // from DATED_FROM, the first 2027-01-10; with pool-6.json read for every day from DATED_FROM on,
+    // the old hash (c13b325d…) comes back exactly, so nothing before LEAD_FROM (2026-12-11) moved.
+    eq('two years of tens from launch, unchanged', h.digest('hex'), '9bd3f6300781662f496c95af28f094fea3796569181de62ed17b378d56f6654f');
   }
   eq('shipped: names start with a capital, eBay excepted', I.filter((x) => /^[a-z]/.test(x.name) && !/^[a-z][A-Z]/.test(x.name)).map((x) => x.name), []);
   // A year taken out of a description must take its words with it: these read

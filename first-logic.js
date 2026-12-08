@@ -152,10 +152,15 @@ export const BUILT_FROM = '2026-11-26';
 // 1952 (founded 1953). Days from BUILT_FROM up to DATED_FROM keep pool-5.json; DATED_FROM is
 // two days past any time zone's today when it shipped (2026-12-01).
 export const DATED_FROM = '2026-12-03';
+// Seventeen cards were a few years off the date their own Wikipedia article gives (Dynamite
+// 1867, invented 1866; Fermat's Last Theorem 1638, stated 1637; Bob the Builder 1997, aired
+// 1999). Days from DATED_FROM up to LEAD_FROM keep pool-6.json; LEAD_FROM is two days past
+// any time zone's today when it shipped (2026-12-08).
+export const LEAD_FROM = '2026-12-11';
 export const poolFile = (key) => (!/^\d{4}-\d{2}-\d{2}$/.test(key) ? 'data/pool.json'
   : key < FIXED_FROM ? 'data/pool-1.json' : key < TV_FROM ? 'data/pool-2.json'
   : key < NAMED_FROM ? 'data/pool-3.json' : key < BUILT_FROM ? 'data/pool-4.json'
-  : key < DATED_FROM ? 'data/pool-5.json' : 'data/pool.json');
+  : key < DATED_FROM ? 'data/pool-5.json' : key < LEAD_FROM ? 'data/pool-6.json' : 'data/pool.json');
 
 export function prevDay(key) {
   const d = new Date(key + 'T12:00:00');
