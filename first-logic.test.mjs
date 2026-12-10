@@ -185,7 +185,12 @@ if (existsSync(poolFile)) {
     ['data/pool-1.json', 'data/pool-1.json', 'data/pool-2.json', 'data/pool-2.json', 'data/pool-3.json', 'data/pool-3.json', 'data/pool-4.json', 'data/pool.json', 'data/pool.json', 'data/pool.json']);
   eq('days either side of BUILT_FROM', ['2026-11-25', '2026-11-26'].map(L.poolFile), ['data/pool-4.json', 'data/pool-5.json']);
   eq('days either side of DATED_FROM', ['2026-12-02', '2026-12-03'].map(L.poolFile), ['data/pool-5.json', 'data/pool-6.json']);
-  eq('days either side of LEAD_FROM', ['2026-12-10', '2026-12-11'].map(L.poolFile), ['data/pool-6.json', 'data/pool.json']);
+  eq('days either side of LEAD_FROM', ['2026-12-10', '2026-12-11'].map(L.poolFile), ['data/pool-6.json', 'data/pool-7.json']);
+  eq('days either side of GAME_FROM', ['2026-12-12', '2026-12-13'].map(L.poolFile), ['data/pool-7.json', 'data/pool.json']);
+  // pool-7.json is pool.json as served 2026-12-10 (byte-identical to the live file that day),
+  // frozen when three game cards moved from their alpha/beta year to their release.
+  eq('pool-7.json is the list as served until the three games were redated', createHash('sha256').update(readFileSync(here('data/pool-7.json'))).digest('hex'),
+    'bdc1bdb2b86ded92c99c27d0be82d8203296301bf57f7043ff854059c7a5958d');
   // pool-6.json is pool.json as served 2026-12-08 (byte-identical to the live file that day),
   // frozen when seventeen cards moved to the date their own enwiki article gives.
   eq('pool-6.json is the list as served until the seventeen lead dates', createHash('sha256').update(readFileSync(here('data/pool-6.json'))).digest('hex'),
@@ -329,7 +334,31 @@ if (existsSync(poolFile)) {
   {
     const I6 = JSON.parse(readFileSync(here('data/pool-6.json'), 'utf8')).items;
     eq('pool-6.json keeps the old years (Dynamite 1867, Bob the Builder 1997)', ['Q80728', 'Q888360'].map((q) => I6.find((x) => x[4] === q)?.[1]), [1867, 1997]);
-    eq('pool-6.json and pool.json differ in exactly those seventeen years', I6.filter((x, k) => JSON.stringify(x) !== JSON.stringify(JSON.parse(readFileSync(here('data/pool.json'), 'utf8')).items[k])).map((x) => x[4]).sort(), Object.keys(LEAD).sort());
+    eq('pool-6.json and pool-7.json differ in exactly those seventeen years', I6.filter((x, k) => JSON.stringify(x) !== JSON.stringify(JSON.parse(readFileSync(here('data/pool-7.json'), 'utf8')).items[k])).map((x) => x[4]).sort(), Object.keys(LEAD).sort());
+  }
+  // 12-11 and 12-12 could already be dealt (a link a day ahead) from the list frozen as pool-7.
+  const SERVED7 = {
+    '2026-12-11': [["The Mask","Brownian motion"],["Helium","Burj Khalifa"],["Spotlight","El Chavo del 8"],["The Hobbit: An Unexpected Journey","Carbon fibers"],["Huawei","Email"],["Yamaha Motor Company","The Grapes of Wrath"],["Basketball","Treasure Island"],["Computer","The Wizard of Oz"],["Criminal Minds","Tesla"],["The Incredible Hulk","Glee"]],
+    '2026-12-12': [["Uncertainty principle","First Epistle to the Thessalonians"],["Guinness World Records","Incandescent light bulb"],["Slumdog Millionaire","Hormone"],["Cowboy Bebop","Genshin Impact"],["Troy","Far Cry 4"],["Cosmic microwave background","Lolita"],["CSI: NY","12 Monkeys"],["The Great Gatsby","Apex Legends"],["Team Fortress 2","Harry Potter and the Order of the Phoenix"],["Nvidia","Unforgiven"]],
+  };
+  for (const [d, want] of Object.entries(SERVED7)) {
+    const I7 = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+    eq(`served: ${d} from ${L.poolFile(d)}`, L.pairsFor(I7, d).map(([i, j]) => [I7[i][0], I7[j][0]]), want);
+  }
+  // A game card says "released": the full release, not a public alpha or beta (each article's
+  // first sentence, read 2026-12-10). Minecraft was in the live ten of 12-10 against a 2010 film.
+  const GAME = { Q49740: 2011, Q163628: 2000, Q4052939: 2013 };
+  eq('shipped: the three games carry their release year', I.filter((x) => x.q in GAME).map((x) => [x.q, x.year]).sort(), Object.entries(GAME).sort());
+  {
+    const I7 = JSON.parse(readFileSync(here('data/pool-7.json'), 'utf8')).items;
+    eq('pool-7.json keeps the alpha/beta years (Minecraft 2009)', Object.keys(GAME).map((q) => I7.find((x) => x[4] === q)?.[1]), [2009, 1999, 2012]);
+    eq('pool-7.json and pool.json differ in exactly those three years', I7.filter((x, k) => JSON.stringify(x) !== JSON.stringify(JSON.parse(readFileSync(here('data/pool.json'), 'utf8')).items[k])).map((x) => x[4]).sort(), Object.keys(GAME).sort());
+    let gDay = null;
+    for (let d = L.GAME_FROM, k = 0; k < 30 && !gDay; d = L.nextDay(d), k++) {
+      const Ig = JSON.parse(readFileSync(here(L.poolFile(d)), 'utf8')).items;
+      if (L.pairsFor(Ig, d).flat().some((i) => Ig[i][4] in GAME && Ig[i][1] === GAME[Ig[i][4]])) gDay = d;
+    }
+    eq('the first day of GAME_FROM deals a redated game', gDay, L.GAME_FROM);
   }
   {
     let lDay = null;
@@ -398,7 +427,10 @@ if (existsSync(poolFile)) {
     // Moved again 2026-12-08 on purpose: seventeen lead-date corrections re-deal 10 of the 365 days
     // from DATED_FROM, the first 2027-01-10; with pool-6.json read for every day from DATED_FROM on,
     // the old hash (c13b325d…) comes back exactly, so nothing before LEAD_FROM (2026-12-11) moved.
-    eq('two years of tens from launch, unchanged', h.digest('hex'), '9bd3f6300781662f496c95af28f094fea3796569181de62ed17b378d56f6654f');
+    // Moved again 2026-12-10 on purpose: three game release years re-deal 40 of the 731 days, the
+    // first 2026-12-24; with pool-7.json read for every day from LEAD_FROM on, the old hash
+    // (9bd3f630…) comes back exactly, so nothing before GAME_FROM (2026-12-13) moved.
+    eq('two years of tens from launch, unchanged', h.digest('hex'), '4fe8036dae24eeb47cdecd5b1337cf4822f0b4d5c69dd8059969cba58b8668e1');
   }
   eq('shipped: names start with a capital, eBay excepted', I.filter((x) => /^[a-z]/.test(x.name) && !/^[a-z][A-Z]/.test(x.name)).map((x) => x.name), []);
   // A year taken out of a description must take its words with it: these read
@@ -412,7 +444,7 @@ if (existsSync(poolFile)) {
   const TWS = L.twins(I);
   eq('shipped: 27 names held more than once and 8 self-titled albums, the Godfather, Dune and Taylor Swift among them', [TWS.size, TWS.has('The Godfather'), TWS.has('Dune'), TWS.has('Taylor Swift')], [35, true, true, true]);
   eq('shipped: the self-titled albums', I.filter(L.selfTitled).map((x) => `${x.name}|${x.kind}`).sort(), ['Black Sabbath|album', 'Led Zeppelin|album', 'Madonna|album', 'Metallica|album', 'Queen|album', 'Taylor Swift|album', 'The Beatles|album', 'The Doors|album']);
-  eq('shipped: the recap says Metallica is the album', L.verdict(I.find((x) => x.name === 'Metallica'), I.find((x) => x.name === 'Minecraft'), TWS), 'Metallica (album, 1991) came 18 years before Minecraft (2009).');
+  eq('shipped: the recap says Metallica is the album', L.verdict(I.find((x) => x.name === 'Metallica'), I.find((x) => x.name === 'Minecraft'), TWS), 'Metallica (album, 1991) came 20 years before Minecraft (2011).');
   eq('shipped: every kind has a tag', Object.keys(P.kinds || {}).filter((k) => !L.TAG[k]), []);
   eq('shipped: no asteroids', I.some((x) => /asteroid/i.test(x.desc)), false);
   const days = Array.from({ length: 60 }, (_, k) => L.pairsFor(P.items, `2026-11-${k}`));

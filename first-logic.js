@@ -157,10 +157,16 @@ export const DATED_FROM = '2026-12-03';
 // 1999). Days from DATED_FROM up to LEAD_FROM keep pool-6.json; LEAD_FROM is two days past
 // any time zone's today when it shipped (2026-12-08).
 export const LEAD_FROM = '2026-12-11';
+// Three game cards carried the year of a public alpha or beta, not the release their caption
+// names (Minecraft 2009, released 2011; Counter-Strike 1999, 2000; War Thunder 2012, 2013).
+// Days from LEAD_FROM up to GAME_FROM keep pool-7.json; GAME_FROM is two days past any time
+// zone's tomorrow when it shipped (2026-12-10).
+export const GAME_FROM = '2026-12-13';
 export const poolFile = (key) => (!/^\d{4}-\d{2}-\d{2}$/.test(key) ? 'data/pool.json'
   : key < FIXED_FROM ? 'data/pool-1.json' : key < TV_FROM ? 'data/pool-2.json'
   : key < NAMED_FROM ? 'data/pool-3.json' : key < BUILT_FROM ? 'data/pool-4.json'
-  : key < DATED_FROM ? 'data/pool-5.json' : key < LEAD_FROM ? 'data/pool-6.json' : 'data/pool.json');
+  : key < DATED_FROM ? 'data/pool-5.json' : key < LEAD_FROM ? 'data/pool-6.json'
+  : key < GAME_FROM ? 'data/pool-7.json' : 'data/pool.json');
 
 export function prevDay(key) {
   const d = new Date(key + 'T12:00:00');
