@@ -39,6 +39,9 @@ eq('caption', L.caption(A('x', 1, 'company')), 'Company · founded');
 eq('caption of a discovery says it once', L.caption(A('x', 1, 'discovery')), 'Invention or discovery');
 eq('wiki link goes by the QID', [L.wikiUrl({ q: 'Q725' }), L.wikiUrl({ q: '' }), L.wikiUrl({}), L.wikiUrl({ q: 'Q7"><x' })],
   ['https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q725', null, null, null]);
+// bin/regexwit's witnesses for L43: a QID with junk BEFORE it ('/Q0', the ^) and a bare 'Q'
+// with no digits (the +) are not QIDs; the shipped pool holds neither, so nothing saw either mutant.
+eq('wiki link: junk before a QID, or no digits, is no link', [L.wikiUrl({ q: '/Q0' }), L.wikiUrl({ q: 'Q' })], [null, null]);
 eq('fits needs two kinds', [L.fits(A('a', 1900, 'film'), A('b', 1950, 'film'), [1, 100]), L.fits(A('a', 1900, 'film'), A('b', 1950, 'book'), [1, 100])], [false, true]);
 eq('fits respects the band', [L.fits(A('a', 1900), A('b', 1950, 'book'), [60, 100]), L.fits(A('a', 1900), A('b', 1950, 'book'), [1, 49])], [false, false]);
 eq('fits at both edges', [L.fits(A('a', 1900), A('b', 1950, 'book'), [50, 60]), L.fits(A('a', 1900), A('b', 1950, 'book'), [10, 50])], [true, true]);
@@ -184,6 +187,9 @@ if (existsSync(poolFile)) {
   eq('each day reads the list it was dealt from', ['2026-10-26', '2026-10-27', '2026-10-28', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2027-01-01', 'practice-abc', ''].map(L.poolFile),
     ['data/pool-1.json', 'data/pool-1.json', 'data/pool-2.json', 'data/pool-2.json', 'data/pool-3.json', 'data/pool-3.json', 'data/pool-4.json', 'data/pool.json', 'data/pool.json', 'data/pool.json']);
   eq('days either side of BUILT_FROM', ['2026-11-25', '2026-11-26'].map(L.poolFile), ['data/pool-4.json', 'data/pool-5.json']);
+  // A key is a day only if it is ALL day: framed by anything, it is not one and plays today's
+  // list, rather than comparing as a string and landing in an old pool (regexwit, 12-14).
+  eq('a framed day key is not a day', [' 2026-11-01', '2026-11-01 ', '2026-11-01x'].map(L.poolFile), ['data/pool.json', 'data/pool.json', 'data/pool.json']);
   eq('days either side of DATED_FROM', ['2026-12-02', '2026-12-03'].map(L.poolFile), ['data/pool-5.json', 'data/pool-6.json']);
   eq('days either side of LEAD_FROM', ['2026-12-10', '2026-12-11'].map(L.poolFile), ['data/pool-6.json', 'data/pool-7.json']);
   eq('days either side of GAME_FROM', ['2026-12-12', '2026-12-13'].map(L.poolFile), ['data/pool-7.json', 'data/pool.json']);
