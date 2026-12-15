@@ -55,6 +55,8 @@ eq('streak', [L.streak(['2026-10-24', '2026-10-25', '2026-10-26'], '2026-10-26')
   L.streak(['2026-10-23', '2026-10-25'], '2026-10-26'), L.streak([], '2026-10-26')], [3, 2, 1, 0]);
 const sp = L.span(A('a', 1900), A('b', 2000));
 eq('timeline pads both ends', [sp.lo, sp.hi, sp.at(1900) > 0, sp.at(2000) < 1, sp.at(1950)], [1885, 2015, true, true, 0.5]);
+// The pad is 15% of the gap ROUNDED: a ten-year gap pads 1.5 -> 2 each side, not 1.
+eq('timeline pad rounds 15% of the gap', [L.span(A('a', 2000), A('b', 2010)).lo, L.span(A('a', 2000), A('b', 2010)).hi], [1998, 2012]);
 eq('timeline of a one-year gap still has room', [L.span(A('a', 2000), A('b', 2001)).lo, L.span(A('a', 2000), A('b', 2001)).hi], [1999, 2002]);
 
 // --- a made-up pool ---------------------------------------------------------------------
@@ -80,6 +82,9 @@ eq('best streak counts a day once', L.bestStreak(['2026-10-26', '2026-10-26']), 
 eq('next day crosses a month and a year', [L.nextDay('2026-10-31'), L.nextDay('2026-12-31')], ['2026-11-01', '2027-01-01']);
 eq('record: played, average to one place, distribution', L.record([9, 7, 9], 10),
   { played: 3, avg: 8.3, dist: [0, 0, 0, 0, 0, 0, 0, 1, 0, 2, 0] });
+// The average ROUNDS to one place, never truncates: 26/3 = 8.667 is 8.7, not 8.6
+// (land-review 2026-12-15: Math.round -> Math.floor here survived the suite).
+eq('record: the average rounds up at .x5 and above', L.record([9, 9, 8], 10).avg, 8.7);
 eq('record of nothing', L.record([], 3), { played: 0, avg: 0, dist: [0, 0, 0, 0] });
 {
   const right = day.map(([i, j]) => L.firstIndex(C[i], C[j]));
